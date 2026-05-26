@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Mock codex CLI for tests. Emits behaviors selected via env vars:
+#   MOCK_CODEX_SESSION_ID="01927f3a-aaaa-bbbb-cccc-deadbeef0001" → printed in JSON
+#   MOCK_CODEX_FAIL=1                                   → exit 1 immediately
+#   MOCK_CODEX_NO_SESSION=1                             → no session_id in output
+set -euo pipefail
+if [ "${MOCK_CODEX_FAIL:-0}" = "1" ]; then
+  echo "mock-codex: simulated failure" >&2
+  exit 1
+fi
+
+sub="${1:-}"
+case "$sub" in
+  exec)
+    shift
+    if [ "${1:-}" = "resume" ]; then
+      shift
+      sid="${1:-}"
+      echo "{\"event\":\"resume\",\"session_id\":\"$sid\"}"
+      exit 0
+    fi
+    if [ "${MOCK_CODEX_NO_SESSION:-0}" = "1" ]; then
+      echo "{\"event\":\"hello\"}"
+      exit 0
+    fi
+    sid="${MOCK_CODEX_SESSION_ID:-01927f3a-aaaa-bbbb-cccc-deadbeef0001}"
+    echo "{\"event\":\"session\",\"session_id\":\"$sid\"}"
+    echo "{\"event\":\"done\"}"
+    exit 0
+    ;;
+  *)
+    echo "mock-codex: unsupported $*" >&2
+    exit 2
+    ;;
+esac
